@@ -10,6 +10,11 @@ pub use num::{Float, Integer, Num, Signed};
 mod vec2;
 pub use vec2::*;
 
+#[cfg(test)]
+mod tests;
+
+const TOLERANCE: f32 = 0.01;
+
 /// Shortens signature for a mutable frame reference
 macro_rules! child {
     () => {
@@ -136,10 +141,10 @@ where
     /// Sets a new margin value and recalculates the cursor rectangle.
     pub fn set_margin(&mut self, margin: T) {
         // Remove old margin
-        self.cursor = self.cursor.expand(self.margin);
+        self.cursor = self.cursor.expand(self.margin * self.scale);
         // Apply new margin
         self.margin = margin.to_f32();
-        self.cursor = self.rect.shrink(self.margin);
+        self.cursor = self.cursor.shrink(self.margin * self.scale);
     }
 
     /// Returns the current gap value.
@@ -159,6 +164,10 @@ where
 
     /// Sets a new scale factor for the frame.
     pub fn set_scale(&mut self, scale: f32) {
+        self.cursor = self
+            .cursor
+            .expand(self.margin * self.scale)
+            .shrink(self.margin * scale);
         self.scale = scale;
     }
 
@@ -166,26 +175,28 @@ where
     /// taking into account the size of the gaps between each column.
     /// The number of columns stays consistent regardless of scale.
     pub fn divide_width(&self, columns: u32) -> T {
-        if columns <= 1 {
-            return T::from_f32(self.cursor.w);
-        }
-        let unscaled_gap = self.gap * (columns - 1) as f32;
+        let columns = columns.max(1) as f32;
+        let unscaled_gap = self.gap * (columns - 1.0);
         let available_width = (self.cursor.w / self.scale) - unscaled_gap;
-        let size = available_width / columns as f32;
-        T::from_f32(size)
+        self.fit_size(available_width / columns, columns)
     }
 
     /// Calculates the size if you divide the available space's height by "rows",
     /// taking into account the size of the gaps between each row.
     /// The number of rows stays consistent regardless of scale.
     pub fn divide_height(&self, rows: u32) -> T {
-        if rows <= 1 {
-            return T::from_f32(self.cursor.h);
-        }
-        let unscaled_gap = self.gap * (rows - 1) as f32;
+        let rows = rows.max(1) as f32;
+        let unscaled_gap = self.gap * (rows - 1.0);
         let available_height = (self.cursor.h / self.scale) - unscaled_gap;
-        let size = available_height / rows as f32;
-        T::from_f32(size)
+        self.fit_size(available_height / rows, rows)
+    }
+
+    fn fit_size(&self, size: f32, count: f32) -> T {
+        if T::IS_INTEGER {
+            T::from_f32((size + TOLERANCE / (2.0 * count * self.scale)).floor())
+        } else {
+            T::from_f32(size)
+        }
     }
 
     /// Determines the edge associated with an alignment.
@@ -259,7 +270,7 @@ where
                 let available_h = self.cursor.h - offset_y;
 
                 if available_w <= 0.0 || available_h <= 0.0 {
-                    return self.scale;
+                    return 0.0;
                 }
 
                 // Calculate scale ratios for width and height
@@ -307,8 +318,8 @@ where
             edge,
             offset_x,
             offset_y,
-            w_f32,
-            h_f32,
+            scaled_w,
+            scaled_h,
             actual_scale,
             update_cursor,
             self.fitting,
@@ -341,8 +352,8 @@ where
             edge,
             offset_x,
             offset_y,
-            w_f32,
-            h_f32,
+            w_f32 * actual_scale,
+            h_f32 * actual_scale,
             actual_scale,
             update_cursor,
             self.fitting,
@@ -360,7 +371,7 @@ where
             0.0,
             self.cursor.w,
             self.cursor.h,
-            1.0,
+            self.scale,
             true,
             self.fitting,
             func,
@@ -378,8 +389,8 @@ where
     /// * `h` - Height of the new frame
     /// * `func` - Closure to execute with the new child frame
     pub fn place(&mut self, align: Align, x: T, y: T, w: T, h: T, func: child!()) {
-        let x_f32: f32 = x.to_f32();
-        let y_f32: f32 = y.to_f32();
+        let x_f32: f32 = x.to_f32() * self.scale;
+        let y_f32: f32 = y.to_f32() * self.scale;
         let w_f32: f32 = w.to_f32();
         let h_f32: f32 = h.to_f32();
         let edge = Self::alignment_to_edge(align);
@@ -392,8 +403,8 @@ where
             edge,
             x_f32,
             y_f32,
-            w_f32,
-            h_f32,
+            w_f32 * actual_scale,
+            h_f32 * actual_scale,
             actual_scale,
             update_cursor,
             self.fitting,
@@ -407,78 +418,56 @@ where
         edge: Edge,
         extra_x: f32,
         extra_y: f32,
-        w: f32,
-        h: f32,
+        scaled_w: f32,
+        scaled_h: f32,
         scale: f32,
         update_cursor: bool,
         fitting: Fitting,
         mut func: child!(),
     ) {
-        let scaled_w = w * scale;
-        let scaled_h = h * scale;
-        let margin = self.gap * self.scale;
         let gap = self.gap * self.scale;
 
         if scaled_w < 1.0 || scaled_h < 1.0 {
             return;
         }
 
+        let space = match edge {
+            Edge::Left | Edge::Right => self.cursor.w,
+            Edge::Top | Edge::Bottom => self.cursor.h,
+        };
+        if space <= 0.0 {
+            return;
+        }
+
         // Calculate the child rectangle based on the edge
         let mut child_rect_f32: Rect<f32> = match edge {
-            Edge::Left => {
-                if self.cursor.x > self.rect.x + self.rect.w {
-                    return;
-                }
-                Rect::new(
-                    self.cursor.x + extra_x,
-                    self.cursor.y + extra_y,
-                    scaled_w,
-                    scaled_h,
-                )
-            }
-            Edge::Right => Rect::new(
-                (self.cursor.x + self.cursor.w - scaled_w).max(0.0) - extra_x,
+            Edge::Left | Edge::Top => Rect::new(
+                self.cursor.x + extra_x,
                 self.cursor.y + extra_y,
                 scaled_w,
                 scaled_h,
             ),
-            Edge::Top => {
-                if self.cursor.y > self.rect.y + self.rect.h {
-                    return;
-                }
-                Rect::new(
-                    self.cursor.x + extra_x,
-                    self.cursor.y + extra_y,
-                    scaled_w,
-                    scaled_h,
-                )
-            }
+            Edge::Right => Rect::new(
+                self.cursor.x + self.cursor.w - scaled_w - extra_x,
+                self.cursor.y + extra_y,
+                scaled_w,
+                scaled_h,
+            ),
             Edge::Bottom => Rect::new(
                 self.cursor.x + extra_x,
-                (self.cursor.y + self.cursor.h - scaled_h).max(0.0) - extra_y,
+                self.cursor.y + self.cursor.h - scaled_h - extra_y,
                 scaled_w,
                 scaled_h,
             ),
         };
 
-        if child_rect_f32.x > self.cursor.x + self.cursor.w - self.margin {
-            return;
-        }
-
-        if child_rect_f32.y > self.cursor.y + self.cursor.h - self.margin {
-            return;
-        }
-
         match fitting {
             Fitting::Relaxed => {}
             Fitting::Aggressive => {
-                if (child_rect_f32.x + child_rect_f32.w) as i32 as f32
-                    > (self.cursor.x + self.cursor.w) as i32 as f32 + 1.0
-                {
-                    return;
-                }
-                if (child_rect_f32.y + child_rect_f32.h) as i32 as f32
-                    > (self.cursor.y + self.cursor.h) as i32 as f32 + 1.0
+                if child_rect_f32.x < self.cursor.x - TOLERANCE
+                    || child_rect_f32.y < self.cursor.y - TOLERANCE
+                    || child_rect_f32.right() > self.cursor.right() + TOLERANCE
+                    || child_rect_f32.bottom() > self.cursor.bottom() + TOLERANCE
                 {
                     return;
                 }
@@ -544,11 +533,11 @@ where
 
         // Call the function with the new frame
         func(&mut Frame {
-            cursor: child_rect_f32.shrink(margin),
+            cursor: child_rect_f32.shrink(self.margin * scale),
             rect: child_rect_f32,
             margin: self.margin,
             gap: self.gap,
-            scale: self.scale,
+            scale,
             fitting,
             _phantom: PhantomData,
         })

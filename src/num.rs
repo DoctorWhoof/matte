@@ -23,6 +23,7 @@ pub trait Num:
     const ZERO: Self;
     const ONE: Self;
     const TWO: Self;
+    const IS_INTEGER: bool;
 
     /// Converts from f32. Integers round half to even and saturate at their limits.
     fn from_f32(value: f32) -> Self;
@@ -70,11 +71,14 @@ macro_rules! impl_int {
             const ZERO: Self = 0;
             const ONE: Self = 1;
             const TWO: Self = 2;
+            const IS_INTEGER: bool = true;
 
             #[inline(always)]
             fn from_f32(value: f32) -> Self {
+                let floor = value.floor();
+                let rounded = if value - floor >= 0.5 { floor + 1.0 } else { floor };
                 // `as` saturates at the type's limits and turns NaN into 0
-                value.round_ties_even() as Self
+                rounded as Self
             }
 
             #[inline(always)]
@@ -93,6 +97,7 @@ macro_rules! impl_float {
             const ZERO: Self = 0.0;
             const ONE: Self = 1.0;
             const TWO: Self = 2.0;
+            const IS_INTEGER: bool = false;
 
             #[inline(always)]
             fn from_f32(value: f32) -> Self {

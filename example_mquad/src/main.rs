@@ -194,7 +194,8 @@ fn add_fancy_panel<T>(frame: &mut Frame<T>, mut func: impl FnMut(&mut Frame<T>))
 where
     T: Num,
 {
-    let bar = 16.0 * frame.get_scale();
+    let bar_height = 16.0;
+    let bar = bar_height * frame.get_scale();
     frame.fitting = Fitting::Scale;
     let text_size = 16.0;
     let text_params = TextParams {
@@ -233,6 +234,6 @@ where
             text_params,
         );
     }
-    frame.push_edge(Top, T::from_f32(bar), |_| {});
+    frame.push_edge(Top, T::from_f32(bar_height), |_| {});
     frame.fill(|content| func(content));
 }

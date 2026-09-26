@@ -7,10 +7,9 @@ fn test_unsigned_rounding() {
     assert_eq!(u32::from_f32(3.6), 4);
     assert_eq!(u32::from_f32(4.0), 4);
 
-    // banker's rounding (round half to even)
-    assert_eq!(u32::from_f32(2.5), 2);
+    assert_eq!(u32::from_f32(2.5), 3);
     assert_eq!(u32::from_f32(3.5), 4);
-    assert_eq!(u32::from_f32(4.5), 4);
+    assert_eq!(u32::from_f32(4.5), 5);
     assert_eq!(u32::from_f32(5.5), 6);
 
     // negative values get clamped to 0
@@ -19,7 +18,7 @@ fn test_unsigned_rounding() {
 
     // edge cases
     assert_eq!(u16::from_f32(0.4), 0);
-    assert_eq!(u16::from_f32(0.5), 0);
+    assert_eq!(u16::from_f32(0.5), 1);
     assert_eq!(u16::from_f32(1.5), 2);
 }
 
@@ -31,23 +30,24 @@ fn test_signed_rounding() {
     assert_eq!(i32::from_f32(-3.4), -3);
     assert_eq!(i32::from_f32(-3.6), -4);
 
-    // banker's rounding (round half to even)
-    assert_eq!(i32::from_f32(2.5), 2);
+    assert_eq!(i32::from_f32(2.5), 3);
     assert_eq!(i32::from_f32(3.5), 4);
-    assert_eq!(i32::from_f32(4.5), 4);
+    assert_eq!(i32::from_f32(4.5), 5);
     assert_eq!(i32::from_f32(5.5), 6);
     assert_eq!(i32::from_f32(-2.5), -2);
-    assert_eq!(i32::from_f32(-3.5), -4);
+    assert_eq!(i32::from_f32(-3.5), -3);
     assert_eq!(i32::from_f32(-4.5), -4);
-    assert_eq!(i32::from_f32(-5.5), -6);
+    assert_eq!(i32::from_f32(-5.5), -5);
 
     // edge cases
     assert_eq!(i16::from_f32(0.4), 0);
-    assert_eq!(i16::from_f32(0.5), 0);
+    assert_eq!(i16::from_f32(0.5), 1);
     assert_eq!(i16::from_f32(1.5), 2);
     assert_eq!(i16::from_f32(-0.4), 0);
     assert_eq!(i16::from_f32(-0.5), 0);
-    assert_eq!(i16::from_f32(-1.5), -2);
+    assert_eq!(i16::from_f32(-1.5), -1);
+    assert_eq!(i32::from_f32(0.49999997), 0);
+    assert_eq!(i32::from_f32(8388609.0), 8388609);
 }
 
 #[test]
@@ -66,31 +66,15 @@ fn test_to_f32_conversion() {
 }
 
 #[test]
-fn test_accumulated_rounding_bias() {
-    // Test that banker's rounding reduces bias in accumulated operations
-    // This simulates repeated layout calculations with values that would
-    // accumulate bias with simple "round half up" rounding
-    let test_values = [2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5];
-
-    // With banker's rounding, half the .5 values round up, half round down
-    let banker_sum: i32 = test_values.iter().map(|&v| i32::from_f32(v)).sum();
-
-    // Expected: 2 + 4 + 4 + 6 + 6 + 8 + 8 + 10 = 48
-    // This is exactly the sum of the original values (44) rounded to nearest int
-    assert_eq!(banker_sum, 48);
-
-    // Verify individual conversions for clarity
-    assert_eq!(i32::from_f32(2.5), 2); // round down to even
-    assert_eq!(i32::from_f32(3.5), 4); // round up to even
-    assert_eq!(i32::from_f32(4.5), 4); // round down to even
-    assert_eq!(i32::from_f32(5.5), 6); // round up to even
-
-    // Test with small pixel-like values
-    let pixel_values = [0.5, 1.5, 2.5, 3.5];
-    let pixel_sum: u32 = pixel_values.iter().map(|&v| u32::from_f32(v)).sum();
-
-    // Expected: 0 + 2 + 2 + 4 = 8 (perfect balance)
-    assert_eq!(pixel_sum, 8);
+fn test_rounding_follows_position() {
+    for value in [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 3.49, 3.51] {
+        for offset in [-3, -1, 1, 2, 7] {
+            assert_eq!(
+                i32::from_f32(value + offset as f32),
+                i32::from_f32(value) + offset
+            );
+        }
+    }
 }
 
 #[test]

@@ -7,6 +7,9 @@ use core::ops::{Add, Mul, Sub};
 mod convert;
 mod ops;
 
+#[cfg(test)]
+mod tests;
+
 /// A generic rectangular area.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Rect<T> {
@@ -200,21 +203,27 @@ where
     }
 
     pub fn to_i16(&self) -> Rect<i16> {
-        Rect {
-            x: self.x.to_f32() as i16,
-            y: self.y.to_f32() as i16,
-            w: self.w.to_f32() as i16,
-            h: self.h.to_f32() as i16,
-        }
+        Rect::from_f32(self.to_f32())
     }
 
     /// Convert a floating-point rectangle to this rectangle's number type
     pub fn from_f32(rect: Rect<f32>) -> Self {
-        Self {
-            x: T::from_f32(rect.x),
-            y: T::from_f32(rect.y),
-            w: T::from_f32(rect.w),
-            h: T::from_f32(rect.h),
+        let x = T::from_f32(rect.x);
+        let y = T::from_f32(rect.y);
+        if T::IS_INTEGER {
+            Self {
+                x,
+                y,
+                w: T::from_f32(rect.x + rect.w).get_max(x) - x,
+                h: T::from_f32(rect.y + rect.h).get_max(y) - y,
+            }
+        } else {
+            Self {
+                x,
+                y,
+                w: T::from_f32(rect.w),
+                h: T::from_f32(rect.h),
+            }
         }
     }
 

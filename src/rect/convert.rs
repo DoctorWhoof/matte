@@ -47,12 +47,7 @@ impl From<Rect<i32>> for Rect<f32> {
 
 impl From<Rect<f32>> for Rect<i32> {
     fn from(rect: Rect<f32>) -> Self {
-        Rect {
-            x: rect.x.floor() as i32,
-            y: rect.y.floor() as i32,
-            w: rect.w.floor() as i32,
-            h: rect.h.floor() as i32,
-        }
+        Rect::from_f32(rect)
     }
 }
 
@@ -80,11 +75,6 @@ impl From<Rect<i8>> for Rect<f32> {
 
 impl From<Rect<f32>> for Rect<i16> {
     fn from(rect: Rect<f32>) -> Self {
-        Rect {
-            x: rect.x.floor() as i16,
-            y: rect.y.floor() as i16,
-            w: rect.w.floor() as i16,
-            h: rect.h.floor() as i16,
-        }
+        Rect::from_f32(rect)
     }
 }
