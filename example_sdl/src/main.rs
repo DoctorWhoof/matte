@@ -1,4 +1,5 @@
-use matte::{Edge::*, Frame, Rect};
+use matte::{Edge::*, Frame};
+use tato_math::rect::Rect;
 
 fn main() -> Result<(), String> {
     let mut app = mini_sdl::App::new(

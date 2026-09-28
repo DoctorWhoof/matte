@@ -5,4 +5,5 @@ edition = "2024"
 
 [dependencies]
 mini_sdl = {version = "0.3.91", features = ["ttf"]}
+tato_math = {path = "../../tato_math"}
 matte =  { path = "../" }

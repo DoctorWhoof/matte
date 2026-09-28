@@ -8,6 +8,9 @@ repository = "https://github.com/DoctorWhoof/matte"
 readme = "readme.md"
 exclude = [".github/", ".gitignore", "screenshots/"]
 
+[dependencies]
+tato_math = {path = "../tato_math"}
+
 # "cargo run -p example"
 [workspace]
 members = ["example_basic", "example_mquad", "example_sdl"]

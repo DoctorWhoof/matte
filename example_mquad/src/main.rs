@@ -1,6 +1,8 @@
 use macroquad::miniquad::conf::{AppleGfxApi, Platform};
 use macroquad::prelude::*;
-use matte::{Align::*, Edge::*, Fitting, Frame, Num, Rect};
+use matte::{Align::*, Edge::*, Fitting, Frame};
+use tato_math::num::Num;
+use tato_math::rect::Rect;
 
 // Uses Metal on macOS, since OpenGL flickers while resizing.
 // Pass "opengl" as the first argument to use OpenGL instead.
