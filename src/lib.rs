@@ -1,11 +1,11 @@
 #![doc = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/readme.md"))]
 use core::marker::PhantomData;
 
-use tato_math::{num::Num, rect::Rect};
+pub use tato_math::prelude as math;
+use math::*;
 
 #[cfg(test)]
 mod tests;
-
 
 const TOLERANCE: f32 = 0.01;
 

@@ -1,6 +1,6 @@
 use macroquad::miniquad::conf::{AppleGfxApi, Platform};
 use macroquad::prelude::*;
-use matte::{Align::*, Edge::*, Fitting, Frame, Rect};
+use matte::{Align::*, Edge::*, Fitting, Frame, math::Rect};
 
 // Uses Metal on macOS, since OpenGL flickers while resizing.
 // Pass "opengl" as the first argument to use OpenGL instead.

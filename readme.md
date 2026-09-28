@@ -31,7 +31,7 @@ Three examples are provided:
 ## Usage Example
 
 ```rust
-use matte::{Frame, Rect, Fitting, Edge::*, Align::*};
+use matte::{Frame, Fitting, Edge::*, Align::*, math::Rect};
 
 fn main() {
     // Create a root frame
