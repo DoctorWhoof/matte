@@ -1,7 +1,7 @@
 #![doc = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/readme.md"))]
 use core::marker::PhantomData;
 
-pub use tato_math::prelude as math;
+pub use bit_math::prelude as math;
 use math::*;
 
 #[cfg(test)]
