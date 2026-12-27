@@ -4,6 +4,5 @@ version = "0.2.0"
 edition = "2024"
 
 [dependencies]
-mini_sdl = {version = "0.3.91", features = ["ttf"]}
-bit_math = {path = "../../bit_math"}
-matte =  { path = "../" }
+mini_sdl = { version = "0.4.0", features = ["ttf"] }
+matte = { path = "../" }

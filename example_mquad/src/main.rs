@@ -1,8 +1,7 @@
-use bit_math::num::Num;
-use bit_math::rect::Rect;
 use macroquad::miniquad::conf::{AppleGfxApi, Platform};
 use macroquad::prelude::*;
 use matte::{Align::*, Edge::*, Fitting, Frame};
+use matte::math::{Num, Rect};
 
 // Uses Metal on macOS, since OpenGL flickers while resizing.
 // Pass "opengl" as the first argument to use OpenGL instead.

@@ -1,19 +1,18 @@
-use bit_math::rect::Rect;
+use matte::math::Rect;
 use matte::{Edge::*, Frame};
 
-fn main() -> Result<(), String> {
+fn main() -> mini_sdl::SdlResult<()> {
     let mut app = mini_sdl::App::new(
         "layout test",
         400,
         400,
         mini_sdl::Timing::Vsync,
         mini_sdl::Scaling::Integer,
-        None,
     )?;
 
     let working_dir = std::env::current_dir().unwrap();
     let font_path = working_dir.join("example_sdl/src/classic-display.ttf");
-    let mut font = app.font_load(font_path.to_str().unwrap(), 16)?;
+    let mut font = app.font_load(font_path.to_str().unwrap(), 16.0, 1.0)?;
 
     while !app.quit_requested {
         // Init frame
@@ -25,7 +24,7 @@ fn main() -> Result<(), String> {
 
         // Drawing helper function
         let mut draw_rect = |rect: &Rect<u16>, color: (u8, u8, u8), text: &'static str| {
-            let rect = mini_sdl::sdl2::rect::Rect::new(
+            let rect = mini_sdl::sdl3::rect::Rect::new(
                 rect.x as i32,
                 rect.y as i32,
                 rect.w as u32,
@@ -34,9 +33,9 @@ fn main() -> Result<(), String> {
             app.canvas.set_draw_color(color);
             app.canvas.fill_rect(rect).ok();
             app.canvas.set_draw_color((0, 0, 0, 255));
-            app.canvas.draw_rect(rect).ok();
+            app.canvas.draw_rect(rect.into()).ok();
             // TODO: font shouldn't be mutable... move this function to App instead
-            font.draw(text, rect.x + 4, rect.y + 4, 2.0, &mut app.canvas)
+            font.draw(text, rect.x() + 4, rect.y() + 4, 2.0, &mut app.canvas)
                 .ok();
         };
 

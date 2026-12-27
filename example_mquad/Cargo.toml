@@ -6,4 +6,3 @@ edition = "2024"
 [dependencies]
 matte =  { path = "../" }
 macroquad = "0.4.16"
-bit_math = {path = "../../bit_math"}
