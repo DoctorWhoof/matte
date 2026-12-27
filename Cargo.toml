@@ -9,7 +9,7 @@ readme = "readme.md"
 exclude = [".github/", ".gitignore", "screenshots/"]
 
 [dependencies]
-bit_math = {path = "../bit_math", features = ["std"]}
+bit_math = { version = "0.1.0", features = ["std"] }
 
 # "cargo run -p example"
 [workspace]
